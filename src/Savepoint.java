@@ -35,11 +35,10 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.plugin.java.JavaPlugin;
-import org.yaml.snakeyaml.Yaml;
 
 public final class Savepoint extends JavaPlugin implements Listener, TabCompleter {
 
-    private static final String VERSION = "1.4.1";
+    private static final String VERSION = "1.4.2";
     /** 内部标记沿用历史 wb 前缀：改名会让旧版本遗留在服务器根目录的锁定文件认不出来。 */
     private static final String LOCK_NAME = "__wb_lock__";
     private static final String MANIFEST_NAME = "savepoint-manifest.txt";
@@ -106,6 +105,10 @@ public final class Savepoint extends JavaPlugin implements Listener, TabComplete
         Bukkit.getScheduler().runTaskAsynchronously(this, this::cleanupStalePreRestores);
         getLogger().info("Enabled. interval " + intervalMinutes() + "m, offline delay "
                 + delayMinutes() + "m, backup dir: " + backupDir().getAbsolutePath());
+        Integer pauseSeconds = pauseWhenEmptySeconds();
+        getLogger().info("Empty mode: " + emptyMode() + " (when-empty="
+                + getConfig().getString("when-empty", "auto") + ", pause-when-empty-seconds="
+                + (pauseSeconds == null ? "unsupported" : pauseSeconds) + ")");
     }
 
     /** 删除服务器根目录里上次回档遗留的 *.pre-restore-* 旧世界副本目录。 */
@@ -207,65 +210,30 @@ public final class Savepoint extends JavaPlugin implements Listener, TabComplete
         }
     }
 
-    private String emptyModeCached = null;
-
     private String emptyMode() {
         String configured = getConfig().getString("when-empty", "auto").toLowerCase(Locale.ROOT);
         if (!configured.equals("auto")) {
             return configured.equals("final-only") ? "final-only" : "always";
         }
-        if (emptyModeCached == null) {
-            emptyModeCached = detectServerStopsWhenEmpty() ? "final-only" : "always";
-            getLogger().info("Detected server "
-                    + (emptyModeCached.equals("final-only")
-                            ? "pauses when empty: stop backing up after final backup."
-                            : "keeps running when empty: continue periodic backups."));
-        }
-        return emptyModeCached;
+        return serverPausesWhenEmpty() ? "final-only" : "always";
     }
 
-    private boolean detectServerStopsWhenEmpty() {
-        Integer global = readNumber(Paths.get("config/paper-global.yml"),
-                "settings", "pause-when-empty-seconds");
-        if (global != null && global >= 0) {
-            return true;
-        }
-        for (World world : Bukkit.getWorlds()) {
-            File folder = world.getWorldFolder();
-            if (folder == null) {
-                continue;
-            }
-            Integer perWorld = readNumber(folder.toPath().resolve("paper-world.yml"),
-                    "settings", "pause-when-empty-seconds");
-            if (perWorld != null && perWorld >= 0) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    private static Integer readNumber(Path file, String... path) {
-        Object v = readPath(file, path);
-        return v instanceof Number ? ((Number) v).intValue() : null;
-    }
-
-    @SuppressWarnings("unchecked")
-    private static Object readPath(Path file, String... path) {
+    /**
+     * 无人暂停是原版的 server.properties 选项 `pause-when-empty-seconds`（1.21.2 起），
+     * Paper 只把生效值经 API 暴露，不再写在自己的配置文件里，所以读接口而不是嗅探 yaml。
+     * 返回 null 表示该服务端版本没有这个功能。
+     */
+    private Integer pauseWhenEmptySeconds() {
         try {
-            if (!Files.exists(file)) {
-                return null;
-            }
-            Object node = new Yaml().load(Files.newInputStream(file));
-            for (String key : path) {
-                if (!(node instanceof Map)) {
-                    return null;
-                }
-                node = ((Map<String, Object>) node).get(key);
-            }
-            return node;
-        } catch (Exception e) {
+            return Bukkit.getPauseWhenEmptyTime();
+        } catch (NoSuchMethodError | NoClassDefFoundError e) {
             return null;
         }
+    }
+
+    private boolean serverPausesWhenEmpty() {
+        Integer seconds = pauseWhenEmptySeconds();
+        return seconds != null && seconds > 0;
     }
 
     // ------------------------------------------------------------------
@@ -1364,7 +1332,6 @@ public final class Savepoint extends JavaPlugin implements Listener, TabComplete
                 return true;
             case "reload":
                 reloadConfig();
-                emptyModeCached = null;
                 tell(sender, "§aConfig reloaded.", "§a配置已重载。");
                 return true;
             default:

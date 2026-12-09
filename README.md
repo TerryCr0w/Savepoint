@@ -4,7 +4,7 @@
 Periodic world backups and restore-from-backup for Paper servers, with a login-lock safety flow.
 
 - 插件名 / name: **Savepoint**
-- 版本 / version: **1.4.1**
+- 版本 / version: **1.4.2**
 - 命令 / command: `/savepoint`（别名 `/sp`），权限 `savepoint.admin`（默认 op）
 
 ---
@@ -69,7 +69,7 @@ Periodic world backups and restore-from-backup for Paper servers, with a login-l
 | `interval-minutes` | `60` | 有玩家在线时的间隔备份时长（分钟） |
 | `last-offline-delay-minutes` | `3` | 最后一名玩家离线后的倒计时（分钟），期间有人重新上线则重置 |
 | `keep-count` | `48` | 最多保留的备份份数，超出自动删除最旧 zip |
-| `when-empty` | `auto` | 无人在线时行为：`auto` 读 Paper 的 `pause-when-empty-seconds` 自动判定；`always` 一直按间隔备份；`final-only` 末次备份后停止直到有人再上线 |
+| `when-empty` | `auto` | 无人在线时行为：`auto` 读服务端生效的 `pause-when-empty-seconds`（原版 `server.properties` 选项，1.21.2 起）自动判定，`> 0` -> `final-only`，否则 `always`；`always` 一直按间隔备份；`final-only` 末次备份后停止直到有人再上线 |
 | `restore-backup-before` | `true` | 回档前是否自动先做保护备份（命令 `skip-backup` 可单次跳过） |
 
 ---
