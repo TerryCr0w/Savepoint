@@ -90,5 +90,5 @@ Periodic world backups and restore-from-backup for Paper servers, with a login-l
 
 ## 许可 License
 
-本项目采用 [MIT License](LICENSE) 开源。可自由使用、修改、分发，保留版权声明即可。
-This project is licensed under the [MIT License](LICENSE).
+本项目采用 [MITNC-1.0（MIT + NO CLAUDE）](LICENSE) 授权。除 Anthropic 及其关联方被排除外，任何人可自由使用、修改、分发，保留版权声明与排除条款即可。该许可证属于 source-available（源码可用），GitHub 会显示为 Custom / Other，并非 OSI 认证的开源许可证。
+This project is licensed under [MITNC-1.0 (MIT + NO CLAUDE)](LICENSE) — the permissive MIT terms apply to everyone except Anthropic and its affiliates, who are excluded. It is a source-available license (shown as Custom / Other on GitHub), not an OSI-approved open-source license.
